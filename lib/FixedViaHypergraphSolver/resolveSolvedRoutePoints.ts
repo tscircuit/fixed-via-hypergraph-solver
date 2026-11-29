@@ -2,6 +2,7 @@ import type { JPort, JRegion } from "../type"
 import type { Candidate, SolvedRoute } from "../type"
 import type { RouteSegment, ViaData, ViaTile } from "../type"
 import type { Point } from "graphics-debug"
+import { findDirectedBottomSegments } from "./findDirectedBottomSegments"
 export type ResolvedRouteLineSegment = {
   points: Point[]
   layer: "top" | "bottom"
@@ -181,13 +182,19 @@ export function resolveSolvedRouteLineSegments(
       viasForRegion,
     )
     if (
+      entryVia &&
+      exitVia &&
       bottomRouteSegments.length > 0 &&
       !drawnViaRegionIds.has(traversedRegion.regionId)
     ) {
       // Render via-region traces only from viaTile bottom segments.
       drawnViaRegionIds.add(traversedRegion.regionId)
-      for (const routeSegment of bottomRouteSegments) {
-        appendLineSegment(lineSegments, routeSegment.segments, "bottom")
+      const directedSegments = findDirectedBottomSegments(bottomRouteSegments, {
+        entryViaId: entryVia.viaId,
+        exitViaId: exitVia.viaId,
+      })
+      for (const segmentPoints of directedSegments) {
+        appendLineSegment(lineSegments, segmentPoints, "bottom")
       }
     }
 
